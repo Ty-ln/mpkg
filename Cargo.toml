@@ -1,6 +1,6 @@
 [package]
 name = "mpkg"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 description = "Package manager for macOS"
 license = "MIT OR Apache-2.0"
@@ -16,3 +16,7 @@ toml = "0.8"
 [profile.release]
 lto = true
 strip = true
+# Size over speed: nearly all run time is spent in brew, port, curl or ssh anyway.
+opt-level = "z"
+codegen-units = 1
+panic = "abort"

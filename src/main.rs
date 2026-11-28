@@ -66,6 +66,7 @@ fn main() -> Result<()> {
             VmAction::Start => vm::ensure_running().map(|ip| println!("✓ VM running ({ip})")),
             VmAction::Stop => vm::stop(),
             VmAction::Status => vm::status(),
+            VmAction::Memory { mb } => vm::memory(mb, cli.dry_run),
             VmAction::Exec { command } => std::process::exit(vm::exec(&command)?),
             VmAction::Shell => std::process::exit(vm::exec(&["bash".to_owned(), "-l".to_owned()])?),
         },

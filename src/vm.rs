@@ -26,6 +26,10 @@ const DISK_BYTES: u64 = 20 * 1024 * 1024 * 1024;
 /// The first boot including cloud-init and `apt-get update` takes much longer than later ones.
 const BOOT_TIMEOUT: Duration = Duration::from_secs(300);
 const LEASES: &str = "/var/db/dhcpd_leases";
+const DEFAULT_MEMORY_MB: u64 = 2048;
+/// Below this the guest (Debian + apt) gets unreliable.
+const MIN_MEMORY_MB: u64 = 512;
+const MEMORY_FILE: &str = "memory-mb";
 
 pub fn dir() -> Result<PathBuf> {
     let home = std::env::var_os("HOME").context("HOME is not set")?;
@@ -303,6 +307,7 @@ fn start_helper() -> Result<()> {
         .arg("run")
         .arg(&dir)
         .arg(&home)
+        .env("MPKG_VM_MEMORY_MB", memory_mb().to_string())
         .stdin(Stdio::null())
         .stdout(std::fs::File::create(dir.join("console.log"))?)
         .stderr(std::fs::File::create(dir.join("helper.log"))?)
@@ -428,6 +433,52 @@ pub fn exec(args: &[String]) -> Result<i32> {
     Ok(exec_raw(&format!("exec {line}"))?.code().unwrap_or(1))
 }
 
+/// Configured VM memory in MB (`mpkg vm memory`), otherwise the default.
+pub fn memory_mb() -> u64 {
+    dir()
+        .ok()
+        .and_then(|d| std::fs::read_to_string(d.join(MEMORY_FILE)).ok())
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(DEFAULT_MEMORY_MB)
+}
+
+/// Upper limit: half of the Mac's RAM, so the host never runs short.
+fn max_memory_mb() -> Result<u64> {
+    let bytes: u64 = output("sysctl", &["-n", "hw.memsize"])?
+        .trim()
+        .parse()
+        .context("could not read the Mac's memory size")?;
+    Ok(bytes / 1024 / 1024 / 2)
+}
+
+fn validate_memory(mb: u64, max: u64) -> Result<()> {
+    if !(MIN_MEMORY_MB..=max).contains(&mb) {
+        bail!("VM memory must be between {MIN_MEMORY_MB} and {max} MB (half of this Mac's RAM).");
+    }
+    Ok(())
+}
+
+/// `mpkg vm memory [MB]`: show or set the VM's memory.
+pub fn memory(mb: Option<u64>, dry_run: bool) -> Result<()> {
+    let Some(mb) = mb else {
+        println!("VM memory: {} MB", memory_mb());
+        return Ok(());
+    };
+    validate_memory(mb, max_memory_mb()?)?;
+    if dry_run {
+        println!("→ would set VM memory to {mb} MB");
+        return Ok(());
+    }
+    let dir = dir()?;
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(dir.join(MEMORY_FILE), mb.to_string())?;
+    println!("✓ VM memory set to {mb} MB");
+    if is_running() {
+        println!("  Takes effect at the next start – `mpkg vm stop` to restart it now.");
+    }
+    Ok(())
+}
+
 pub fn stop() -> Result<()> {
     match pid().filter(|p| alive(*p)) {
         Some(p) => {
@@ -445,7 +496,7 @@ pub fn status() -> Result<()> {
         (true, false) => "stopped",
         (true, true) => "running",
     };
-    println!("VM: {state}");
+    println!("VM: {state} ({} MB memory)", memory_mb());
     if let Err(e) = supported() {
         println!("  ! {e}");
     }
@@ -454,7 +505,7 @@ pub fn status() -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{lease_ip, quote};
+    use super::{lease_ip, quote, validate_memory};
 
     #[test]
     fn finds_lease_without_leading_zeros() {
@@ -464,6 +515,14 @@ mod tests {
             Some("192.168.64.7")
         );
         assert_eq!(lease_ip(leases, "02:00:00:00:00:01"), None);
+    }
+
+    #[test]
+    fn memory_must_be_within_limits() {
+        assert!(validate_memory(512, 8192).is_ok());
+        assert!(validate_memory(8192, 8192).is_ok());
+        assert!(validate_memory(511, 8192).is_err());
+        assert!(validate_memory(8193, 8192).is_err());
     }
 
     #[test]

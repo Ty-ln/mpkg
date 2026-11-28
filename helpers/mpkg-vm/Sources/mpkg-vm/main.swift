@@ -18,9 +18,10 @@
 import Foundation
 import Virtualization
 
-// shortcut: fixed resources, make them configurable via arguments if needed.
+// shortcut: fixed CPU count, make it configurable like the memory if needed.
 let cpuCount = 2
-let memoryBytes: UInt64 = 2 * 1024 * 1024 * 1024
+// MPKG_VM_MEMORY_MB comes from the Rust core (`mpkg vm memory`), which also validates it.
+let memoryMB = ProcessInfo.processInfo.environment["MPKG_VM_MEMORY_MB"].flatMap(UInt64.init) ?? 2048
 // MPKG_VM_IDLE_SECONDS overrides the value (for tests).
 let idleSeconds: TimeInterval = ProcessInfo.processInfo.environment["MPKG_VM_IDLE_SECONDS"].flatMap(TimeInterval.init) ?? 10 * 60
 
@@ -36,7 +37,9 @@ func fail(_ message: String) -> Never {
 func makeConfiguration(vmDir: URL, share: URL) throws -> VZVirtualMachineConfiguration {
     let config = VZVirtualMachineConfiguration()
     config.cpuCount = cpuCount
-    config.memorySize = memoryBytes
+    // Clamp to what Virtualization.framework allows, in case the value was set by hand.
+    config.memorySize = min(max(memoryMB * 1024 * 1024, VZVirtualMachineConfiguration.minimumAllowedMemorySize),
+                            VZVirtualMachineConfiguration.maximumAllowedMemorySize)
 
     let kernelURL = vmDir.appendingPathComponent("vmlinuz")
     if FileManager.default.fileExists(atPath: kernelURL.path) {

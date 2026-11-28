@@ -1,7 +1,7 @@
 # mpkg – package manager for macOS
 
 **As of:** 2026-11-28
-**Status:** MVP, VM fallback, Homebrew backend and apps done (v0.7.0); tests on Intel hardware are still pending
+**Status:** MVP, VM fallback, Homebrew backend and apps done (v0.8.0); tests on Intel hardware are still pending
 
 ## What it is about
 
@@ -80,11 +80,14 @@ mpkg vm create            # once: download Debian 13 (~400 MB, SHA512-verified)
 mpkg install hollywood    # not available natively → automatically via the VM
 mpkg install --backend linuxvm ripgrep   # force the VM
 mpkg vm shell | stop | status
+mpkg vm memory 1024       # VM memory in MB (default 2048, at most half of the Mac's RAM)
 ```
 
 The programs end up as shims in `~/.mpkg/bin` and run in the current directory: the home directory is mounted at the same path in the guest.
 
 **Start and stop happen automatically.** The only manual step is running `mpkg vm create` once. After that mpkg starts the VM itself whenever it is needed: when you run a program from the VM (e.g. `hollywood`), on `mpkg install`/`remove` via the VM and on `mpkg update`/`upgrade`. The first boot after creation takes ~40 s, later ones ~8 s. After 10 minutes without use the VM shuts down by itself, but never while a program is still running in it. You only need `mpkg vm start` and `mpkg vm stop` to do this ahead of time by hand.
+
+While it runs, the VM reserves the configured memory (default 2 GB); idle, the guest itself uses only about 200 MB, so 1024 MB is enough for most command-line tools. A new value takes effect at the next start.
 
 ### Building a release
 

@@ -93,4 +93,6 @@ pub enum VmAction {
     },
     /// Open a shell in the VM
     Shell,
+    /// Show or set the VM's memory in MB (default 2048; takes effect at the next start)
+    Memory { mb: Option<u64> },
 }
