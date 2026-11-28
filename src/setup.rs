@@ -26,15 +26,15 @@ const BREW_RELEASES_API: &str = "https://api.github.com/repos/Homebrew/brew/rele
 const BREW_SHELLENV_LINE: &str = r#"eval "$(/opt/homebrew/bin/brew shellenv)""#;
 
 #[derive(Deserialize)]
-struct Release {
-    tag_name: String,
-    assets: Vec<Asset>,
+pub(crate) struct Release {
+    pub(crate) tag_name: String,
+    pub(crate) assets: Vec<Asset>,
 }
 
 #[derive(Deserialize)]
-struct Asset {
-    name: String,
-    browser_download_url: String,
+pub(crate) struct Asset {
+    pub(crate) name: String,
+    pub(crate) browser_download_url: String,
 }
 
 pub fn run_setup(dry_run: bool) -> Result<()> {
@@ -133,7 +133,7 @@ pub(crate) fn macos_major() -> Result<u32> {
 }
 
 /// Fetch the latest release of a GitHub repo via the API.
-fn latest_release(api: &str) -> Result<Release> {
+pub(crate) fn latest_release(api: &str) -> Result<Release> {
     let out = Command::new("curl")
         .args(["-fsSL", "-H", "Accept: application/vnd.github+json", api])
         .output()

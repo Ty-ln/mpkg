@@ -17,6 +17,9 @@ pub struct Installed {
     pub native: String,
     /// Unix timestamp of the installation
     pub installed_at: u64,
+    /// `mpkg pin`: `upgrade` leaves the package at its version.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pinned: bool,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -82,8 +85,17 @@ impl State {
                 backend: backend.to_owned(),
                 native: native.to_owned(),
                 installed_at,
+                pinned: false,
             },
         );
+    }
+
+    /// Returns false if mpkg does not know the package.
+    pub fn set_pinned(&mut self, name: &str, pinned: bool) -> bool {
+        self.packages
+            .get_mut(name)
+            .map(|i| i.pinned = pinned)
+            .is_some()
     }
 
     pub fn forget(&mut self, name: &str) -> Option<Installed> {
@@ -103,6 +115,9 @@ mod tests {
             s.get("python3").map(|i| i.native.as_str()),
             Some("python313")
         );
+        assert!(s.set_pinned("python3", true));
+        assert!(s.get("python3").unwrap().pinned);
+        assert!(!s.set_pinned("unknown", true));
         assert!(s.forget("python3").is_some());
         assert!(s.get("python3").is_none());
     }
@@ -112,6 +127,10 @@ mod tests {
         let mut s = State::default();
         s.record("ripgrep", "macports", "ripgrep");
         let json = serde_json::to_string(&s).unwrap();
+        assert!(
+            !json.contains("pinned"),
+            "unpinned entries keep the old format"
+        );
         let back: State = serde_json::from_str(&json).unwrap();
         assert_eq!(back.get("ripgrep").unwrap().backend, "macports");
     }

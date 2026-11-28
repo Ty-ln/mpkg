@@ -5,6 +5,7 @@ use crate::mapping::MappingDb;
 use crate::state::State;
 use anyhow::{Result, anyhow, bail};
 use std::cell::RefCell;
+use std::collections::BTreeMap;
 
 /// Up to this macOS version mpkg automatically picks the VM when only source is available.
 const OLD_MACOS_MAX: u32 = 12;
@@ -262,7 +263,8 @@ impl Resolver {
                 println!("No packages installed via mpkg yet.");
             }
             for (name, i) in &state.packages {
-                println!("{name:<25} {:<20} [{}]", i.native, i.backend);
+                let pin = if i.pinned { "  (pinned)" } else { "" };
+                println!("{name:<25} {:<20} [{}]{pin}", i.native, i.backend);
             }
         }
         if all {
@@ -283,9 +285,64 @@ impl Resolver {
 
     pub fn upgrade(&self, dry_run: bool) -> Result<()> {
         for backend in self.ready_backends() {
-            backend.upgrade(dry_run)?;
+            let pinned: Vec<String> = self
+                .state
+                .borrow()
+                .packages
+                .values()
+                .filter(|i| i.pinned && i.backend == backend.id())
+                .map(|i| i.native.clone())
+                .collect();
+            if !pinned.is_empty() {
+                println!("Pinned, left as they are: {}", pinned.join(", "));
+            }
+            backend.upgrade(&pinned, dry_run)?;
         }
         Ok(())
+    }
+
+    pub fn outdated(&self) -> Result<()> {
+        self.ensure_any_ready()?;
+        for backend in self.ready_backends() {
+            println!("[{}]", backend.id());
+            backend.outdated()?;
+        }
+        Ok(())
+    }
+
+    pub fn cleanup(&self, dry_run: bool) -> Result<()> {
+        self.ensure_any_ready()?;
+        for backend in self.ready_backends() {
+            backend.cleanup(dry_run)?;
+        }
+        Ok(())
+    }
+
+    pub fn pin(&self, names: &[String], pinned: bool, dry_run: bool) -> Result<()> {
+        for name in names {
+            let Some(i) = self.state.borrow().get(name).cloned() else {
+                bail!("`{name}` was not installed via mpkg – `mpkg list` shows what mpkg knows.");
+            };
+            self.backend_by_id(&i.backend)?
+                .pin(&i.native, pinned, dry_run)?;
+            if !dry_run {
+                let mut state = self.state.borrow_mut();
+                state.set_pinned(name, pinned);
+                state.save()?;
+            }
+            println!("✓ {name} {}", if pinned { "pinned" } else { "unpinned" });
+        }
+        Ok(())
+    }
+
+    /// Canonical name → backend ID of everything mpkg installed or adopted.
+    pub fn installed(&self) -> BTreeMap<String, String> {
+        self.state
+            .borrow()
+            .packages
+            .iter()
+            .map(|(name, i)| (name.clone(), i.backend.clone()))
+            .collect()
     }
 
     pub fn print_backends(&self) {

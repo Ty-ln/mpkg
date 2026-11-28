@@ -36,7 +36,7 @@ debian = "ffmpeg"
 # Mapping DB v1 – candidates for the 54 top-300 formulae that were not found
 # (as of 2026-11-27). Comment = confidence of the mapping:
 #   certain   = known MacPorts name
-#   verify    = plausible, confirm with `mpkg coverage` / `mpkg show`
+#   checked   = name confirmed in the MacPorts index (2026-11-28); notes say what differs
 # If an entry is missing, there is (probably) no MacPorts counterpart.
 # ---------------------------------------------------------------------------
 
@@ -68,59 +68,59 @@ homebrew = "jpeg-xl"
 macports = "curl-ca-bundle"
 homebrew = "ca-certificates"
 
-[packages.sevenzip]             # verify
+[packages.sevenzip]             # checked
 macports = "7zip"
 homebrew = "sevenzip"
 
-[packages.mysql]                # verify
-macports = "mysql8"
+[packages.mysql]                # checked
+macports = "mysql9"
 homebrew = "mysql"
 
-[packages.mysql-client]         # verify – MacPorts has no client-only package
-macports = "mysql8"
+[packages.mysql-client]         # checked – MacPorts has no client-only package
+macports = "mysql9"
 homebrew = "mysql-client"
 
-[packages.libpq]                # verify – libpq is part of postgresqlXX
+[packages.libpq]                # checked – libpq is part of postgresqlXX
 macports = "postgresql18"
 homebrew = "libpq"
 
-[packages.ffmpeg-full]          # verify – features via variants (+gpl3 …)
+[packages.ffmpeg-full]          # checked – features via variants (+gpl3 …)
 macports = "ffmpeg"
 homebrew = "ffmpeg-full"
 
-[packages.gcc]                  # verify – version number
+[packages.gcc]                  # checked – version number
 macports = "gcc15"
 homebrew = "gcc"
 
-[packages.llvm]                 # verify – version number
-macports = "llvm-21"
+[packages.llvm]                 # checked – version number
+macports = "llvm-22"
 homebrew = "llvm"
 
-[packages.clang-format]         # verify – clang-format is part of clang-XX
-macports = "clang-21"
+[packages.clang-format]         # checked – clang-format is part of clang-XX
+macports = "clang-22"
 homebrew = "clang-format"
 
-[packages.openjdk]              # verify – Homebrew "openjdk" = latest version
-macports = "openjdk25"
+[packages.openjdk]              # checked – Homebrew "openjdk" = latest version
+macports = "openjdk27"
 homebrew = "openjdk"
 
-[packages.awscli]               # verify – Python prefix
-macports = "py313-awscli"
+[packages.awscli]               # checked – Python prefix
+macports = "py314-awscli"
 homebrew = "awscli"
 
-[packages.ansible]              # verify – Python prefix
-macports = "py313-ansible"
+[packages.ansible]              # checked – Python prefix
+macports = "py314-ansible"
 homebrew = "ansible"
 
-[packages.virtualenv]           # verify – Python prefix
-macports = "py313-virtualenv"
+[packages.virtualenv]           # checked – Python prefix
+macports = "py314-virtualenv"
 homebrew = "virtualenv"
 
-[packages.jupyterlab]           # verify – Python prefix
-macports = "py313-jupyterlab"
+[packages.jupyterlab]           # checked – Python prefix
+macports = "py314-jupyterlab"
 homebrew = "jupyterlab"
 
-[packages.tldr]                 # verify – Rust client
+[packages.tldr]                 # checked – Rust client
 macports = "tealdeer"
 homebrew = "tldr"
 

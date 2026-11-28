@@ -308,7 +308,8 @@ impl Backend for MacPorts {
         run("sudo", &[PORT, "selfupdate"], dry_run)
     }
 
-    fn upgrade(&self, dry_run: bool) -> Result<()> {
+    /// MacPorts has no pins: pinned ports are left out of the upgrade list.
+    fn upgrade(&self, pinned: &[String], dry_run: bool) -> Result<()> {
         // Check first whether anything is outdated: depending on the version,
         // `port upgrade outdated` treats "nothing to do" as an error.
         // Output of `port -q outdated`: "name   1.0_0 < 1.1_0" per line.
@@ -319,6 +320,7 @@ impl Backend for MacPorts {
         let outdated: Vec<String> = String::from_utf8_lossy(&out.stdout)
             .lines()
             .filter_map(|line| line.split_whitespace().next())
+            .filter(|name| !pinned.iter().any(|p| p == name))
             .map(str::to_owned)
             .collect();
 
@@ -331,7 +333,28 @@ impl Backend for MacPorts {
             outdated.len(),
             outdated.join(", ")
         );
-        run("sudo", &[PORT, "-N", "upgrade", "outdated"], dry_run)
+        let args: Vec<&str> = [PORT, "-N", "upgrade"]
+            .into_iter()
+            .chain(outdated.iter().map(String::as_str))
+            .collect();
+        run("sudo", &args, dry_run)
+    }
+
+    fn outdated(&self) -> Result<()> {
+        run(PORT, &["outdated"], false)
+    }
+
+    /// Old versions stay installed as "inactive" after every upgrade – remove them.
+    fn cleanup(&self, dry_run: bool) -> Result<()> {
+        let out = Command::new(PORT)
+            .args(["-q", "installed", "inactive"])
+            .output()
+            .context("`port installed` failed")?;
+        if String::from_utf8_lossy(&out.stdout).trim().is_empty() {
+            println!("✓ No old MacPorts versions to remove.");
+            return Ok(());
+        }
+        run("sudo", &[PORT, "-N", "uninstall", "inactive"], dry_run)
     }
 }
 

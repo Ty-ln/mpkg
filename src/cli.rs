@@ -1,4 +1,5 @@
 use clap::{Parser, Subcommand};
+use std::path::PathBuf;
 
 /// Package manager for macOS.
 #[derive(Parser, Debug)]
@@ -42,8 +43,30 @@ pub enum Command {
     },
     /// Refresh the package lists of all backends
     Update,
-    /// Upgrade installed packages
+    /// Upgrade installed packages (pinned ones stay as they are)
     Upgrade,
+    /// Show which packages `upgrade` would update
+    Outdated,
+    /// Keep packages at their current version during `upgrade`
+    Pin {
+        #[arg(required = true)]
+        packages: Vec<String>,
+    },
+    /// Let `upgrade` update pinned packages again
+    Unpin {
+        #[arg(required = true)]
+        packages: Vec<String>,
+    },
+    /// Remove old package versions and cached downloads
+    Cleanup,
+    /// Print the list of packages installed via mpkg (restore it with `mpkg import`)
+    Export,
+    /// Install all packages from a list created by `mpkg export`
+    Import { file: PathBuf },
+    /// Update mpkg itself to the latest release
+    SelfUpdate,
+    /// Print a shell completion script, e.g. `eval "$(mpkg completions zsh)"`
+    Completions { shell: clap_complete::Shell },
     /// Set up the package source automatically (Homebrew on Apple Silicon, MacPorts on Intel)
     Setup,
     /// Check the system (CLT, Homebrew/MacPorts, PATH, conflicts)

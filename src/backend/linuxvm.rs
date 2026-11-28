@@ -36,14 +36,23 @@ fn valid_package(name: &str) -> Result<()> {
 }
 
 fn apt(args: &str, dry_run: bool) -> Result<()> {
-    let line = format!("sudo DEBIAN_FRONTEND=noninteractive apt-get {args}");
+    vm_sudo(
+        "apt-get",
+        &format!("DEBIAN_FRONTEND=noninteractive apt-get {args}"),
+        dry_run,
+    )
+}
+
+/// Run `line` as root in the VM; `program` only names it in the error message.
+fn vm_sudo(program: &str, line: &str, dry_run: bool) -> Result<()> {
+    let line = format!("sudo {line}");
     println!("→ [vm] {line}");
     if dry_run {
         return Ok(());
     }
     let status = vm::exec_raw(&line)?;
     if !status.success() {
-        bail!("`apt-get` in the VM exited with {status}");
+        bail!("`{program}` in the VM exited with {status}");
     }
     Ok(())
 }
@@ -197,8 +206,34 @@ impl Backend for LinuxVm {
         apt("update -q", dry_run)
     }
 
-    fn upgrade(&self, dry_run: bool) -> Result<()> {
+    /// Pins are kept by `apt-mark hold` itself.
+    fn upgrade(&self, _pinned: &[String], dry_run: bool) -> Result<()> {
         apt("upgrade -y", dry_run)
+    }
+
+    fn outdated(&self) -> Result<()> {
+        if !vm::is_running() {
+            println!("(VM stopped – `mpkg vm start` to check)");
+            return Ok(());
+        }
+        let (_, out) = vm::exec_output("apt list --upgradable 2>/dev/null")?;
+        print!("{out}");
+        Ok(())
+    }
+
+    fn cleanup(&self, dry_run: bool) -> Result<()> {
+        apt("autoremove -y", dry_run)?;
+        apt("clean", dry_run)
+    }
+
+    fn pin(&self, name: &str, pinned: bool, dry_run: bool) -> Result<()> {
+        valid_package(name)?;
+        let action = if pinned { "hold" } else { "unhold" };
+        vm_sudo(
+            "apt-mark",
+            &format!("apt-mark {action} {}", quote(name)),
+            dry_run,
+        )
     }
 }
 

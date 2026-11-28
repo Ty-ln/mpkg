@@ -174,8 +174,22 @@ impl Backend for Homebrew {
         brew(&["update"], dry_run)
     }
 
-    fn upgrade(&self, dry_run: bool) -> Result<()> {
+    /// Pins are kept by `brew pin` itself.
+    fn upgrade(&self, _pinned: &[String], dry_run: bool) -> Result<()> {
         brew(&["upgrade", "--formula"], dry_run)
+    }
+
+    fn outdated(&self) -> Result<()> {
+        brew(&["outdated", "--formula"], false)
+    }
+
+    /// Also covers the apps (casks).
+    fn cleanup(&self, dry_run: bool) -> Result<()> {
+        brew(&["cleanup"], dry_run)
+    }
+
+    fn pin(&self, name: &str, pinned: bool, dry_run: bool) -> Result<()> {
+        brew(&[if pinned { "pin" } else { "unpin" }, name], dry_run)
     }
 }
 
@@ -251,8 +265,21 @@ impl Backend for HomebrewCask {
         Ok(())
     }
 
-    fn upgrade(&self, dry_run: bool) -> Result<()> {
+    fn upgrade(&self, _pinned: &[String], dry_run: bool) -> Result<()> {
         brew(&["upgrade", "--cask"], dry_run)
+    }
+
+    fn outdated(&self) -> Result<()> {
+        brew(&["outdated", "--cask"], false)
+    }
+
+    /// `brew cleanup` of the formula backend already covers apps.
+    fn cleanup(&self, _dry_run: bool) -> Result<()> {
+        Ok(())
+    }
+
+    fn pin(&self, name: &str, _pinned: bool, _dry_run: bool) -> Result<()> {
+        bail!("Homebrew cannot pin apps (`{name}`); apps usually update themselves anyway.")
     }
 }
 

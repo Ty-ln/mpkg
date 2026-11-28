@@ -1,7 +1,7 @@
 # mpkg – package manager for macOS
 
 **As of:** 2026-11-28
-**Status:** MVP, VM fallback, Homebrew backend and apps done (v0.8.0); tests on Intel hardware are still pending
+**Status:** MVP, VM fallback, Homebrew backend and apps done (v0.9.0); tests on Intel hardware are still pending
 
 ## What it is about
 
@@ -66,6 +66,21 @@ mpkg upgrade                  # upgrades packages and apps
 ```
 
 `--cask` is required so that mpkg never installs an app when you asked for a command-line package. If a package is missing but an app with that name exists, mpkg suggests `--cask`. There are no apps via mpkg on Intel, because mpkg does not use Homebrew there. If an app does not fit the installed macOS version (too old, or built only for specific versions), mpkg aborts with a clear message before downloading.
+
+### Everyday commands
+
+```sh
+mpkg outdated                 # what `mpkg upgrade` would update
+mpkg pin node                 # keep node at its version during upgrades (mpkg unpin node)
+mpkg cleanup                  # remove old versions and cached downloads
+mpkg self-update              # update mpkg itself (checksum-verified, like install.sh)
+```
+
+Pins work in every backend: Homebrew and the VM pin natively (`brew pin`, `apt-mark hold`), for MacPorts mpkg leaves pinned ports out of the upgrade. Apps cannot be pinned.
+
+**Moving to another Mac:** `mpkg export > packages.toml` saves the list, `mpkg import packages.toml` installs it again. The backend is chosen anew on import, so a list from an Apple Silicon Mac also works on an Intel Mac (apps are skipped there with a message).
+
+**Tab completion:** add `eval "$(mpkg completions zsh)"` to `~/.zshrc` (after `compinit`), or `eval "$(mpkg completions bash)"` to `~/.bash_profile`.
 
 ### Switching from Homebrew
 

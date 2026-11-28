@@ -40,7 +40,17 @@ pub trait Backend {
     fn search(&self, query: &str) -> Result<Vec<String>>;
     fn list(&self) -> Result<()>;
     fn update(&self, dry_run: bool) -> Result<()>;
-    fn upgrade(&self, dry_run: bool) -> Result<()>;
+    /// `pinned`: native names that must stay at their version.
+    fn upgrade(&self, pinned: &[String], dry_run: bool) -> Result<()>;
+    /// Show what `upgrade` would update.
+    fn outdated(&self) -> Result<()>;
+    /// Remove old versions and cached downloads.
+    fn cleanup(&self, dry_run: bool) -> Result<()>;
+    /// Also pin in the backend itself, so a direct `brew upgrade` respects it too.
+    /// Default: only mpkg's state records the pin and `upgrade` skips the package.
+    fn pin(&self, _name: &str, _pinned: bool, _dry_run: bool) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// Backends in priority order: native first, VM as fallback.
